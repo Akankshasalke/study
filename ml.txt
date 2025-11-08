@@ -1,0 +1,287 @@
+5.	Predict the price of the Uber ride from a given pickup point to the agreed drop-off location. Perform following tasks: 1. Pre-process the dataset. 2. Identify outliers. 3. Check the correlation. 4. Implement linear regression and random forest regression models. 5. Evaluate the models and compare their respective scores like R2, RMSE, etc. Dataset link: https://www.kaggle.com/datasets/yasserh/uber-fares-dataset (ML)
+
+import pandas as pd
+df=pd.read_csv('uber.csv')
+df.head()
+df.isnull().sum()
+# Drop rows with missing longitude or latitude
+df = df.dropna(subset=['dropoff_longitude', 'dropoff_latitude'])
+df = df.drop(['Unnamed: 0', 'key'], axis=1)
+df.isnull().sum()
+df.info()
+# Convert string to datetime
+df['pickup_datetime'] = pd.to_datetime(df['pickup_datetime'])
+df['hour'] = df['pickup_datetime'].dt.hour
+df['month'] = df['pickup_datetime'].dt.month
+df.info()
+#Statistics of data
+df.describe()
+# Identify outliers
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Fare amount
+sns.boxplot(df['fare_amount'])
+plt.title("Fare Amount Outliers")
+plt.show()
+
+# passenger_count
+sns.boxplot(df['passenger_count'])
+plt.title("passenger_count Outliers")
+plt.show()
+numeric_data = df.select_dtypes(include=['int64', 'float64'])
+corr_matrix = numeric_data.corr()
+corr_matrix
+
+# The value ranges from:
+
+# +1 → Strong positive correlation
+
+# -1 → Strong negative correlation
+
+# 0 → No correlation
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+sns.heatmap(corr_matrix, annot=True, cmap='coolwarm')
+plt.title("Correlation Heatmap")
+plt.show()
+X = df[['pickup_longitude', 'pickup_latitude', 'dropoff_longitude',
+        'dropoff_latitude', 'passenger_count', 'hour', 'month']]
+y = df['fare_amount']
+
+        
+
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=1)
+from sklearn.linear_model import LinearRegression
+
+lr = LinearRegression()
+lr.fit(X_train, y_train)
+y_pred_lr = lr.predict(X_test)   # Predict on test data
+print("Predicted values using Linear Regression:")
+print(y_pred_lr[:10])   # prints first 10 predictions
+from sklearn.ensemble import RandomForestRegressor
+
+rf = RandomForestRegressor(n_estimators=10, random_state=1)  # instead of 100 (default)
+rf.fit(X_train, y_train)
+y_pred_rf = rf.predict(X_test)
+
+print("Predicted values using Random Forest:")
+print(y_pred_rf[:10])
+from sklearn.metrics import r2_score, mean_squared_error
+import numpy as np
+
+# 📈 Linear Regression Evaluation
+r2_lr = r2_score(y_test, y_pred_lr)
+rmse_lr = np.sqrt(mean_squared_error(y_test, y_pred_lr))
+
+# 🌲 Random Forest Evaluation
+r2_rf = r2_score(y_test, y_pred_rf)
+rmse_rf = np.sqrt(mean_squared_error(y_test, y_pred_rf))
+
+# 🖨️ Print results
+print("Linear Regression:")
+print("R² Score:", r2_lr)
+print("RMSE:", rmse_lr)
+
+print("\nRandom Forest:")
+print("R² Score:", r2_rf)
+print("RMSE:", rmse_rf)
+if r2_rf > r2_lr:
+    print("\n✅ Random Forest performs better than Linear Regression based on R² and RMSE.")
+else:
+    print("\n✅ Linear Regression performs better based on R² and RMSE.")
+
+
+
+6.	Classify the email using the binary classification method. Email Spam detection has two states: a) Normal State – Not Spam, b) Abnormal State – Spam. Use K-Nearest Neighbors and Support Vector Machine for classification. Analyze their performance. Dataset link: The emails.csv dataset on the Kaggle https://www.kaggle.com/datasets/balaka18/email-spam-classification-dataset-csv. (ML)
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+df=pd.read_csv('emails.csv')
+df.head()
+df.isnull().sum()
+df.info()
+df.columns
+X = df.drop(columns=['Email No.', 'Prediction'])  # Features (word frequencies)
+y = df['Prediction']  # Target
+from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+# feature scaling
+from sklearn.preprocessing import StandardScaler
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train, y_train)
+y_pred_knn = knn.predict(X_test)
+
+# Accuracy
+acc_knn = accuracy_score(y_test, y_pred_knn)
+print("KNN Accuracy:", acc_knn)
+svm = SVC(kernel='linear', random_state=42)
+svm.fit(X_train, y_train)
+y_pred_svm = svm.predict(X_test)
+
+# Accuracy
+acc_svm = accuracy_score(y_test, y_pred_svm)
+print("SVM Accuracy:", acc_svm)
+print("\nKNN Classification Report:\n", classification_report(y_test, y_pred_knn))
+print("\nSVM Classification Report:\n", classification_report(y_test, y_pred_svm))
+
+# Confusion matrices
+plt.figure(figsize=(12,5))
+plt.subplot(1,2,1)
+sns.heatmap(confusion_matrix(y_test, y_pred_knn), annot=True, fmt='d', cmap='Blues')
+plt.title("KNN Confusion Matrix")
+
+plt.subplot(1,2,2)
+sns.heatmap(confusion_matrix(y_test, y_pred_svm), annot=True, fmt='d', cmap='Greens')
+plt.title("SVM Confusion Matrix")
+
+plt.show()
+
+
+
+7.	Given a bank customer, build a neural network-based classifier that can determine whether they will leave or not in the next 6 months. Dataset Description: The case study is from an open-source dataset from Kaggle. The dataset contains 10,000 sample points with 14 distinct features such as CustomerId, CreditScore, Geography, Gender, Age, Tenure, Balance, etc. Link to the Kaggle project: https://www.kaggle.com/barelydedicated/bank-customer-churn-modeling. (ML)
+Perform following steps: 1. Read the dataset. 2. Distinguish the feature and target set and divide the data set into training and test sets. 3. Normalize the train and test data. 4. Initialize and build the model. Identify the points of improvement and implement the same. 5. Print the accuracy score and confusion matrix (5 points).
+import pandas as pd
+df=pd.read_csv('Churn_Modelling.csv')
+df.head()
+df.isnull().sum()
+df.info()
+# Drop unnecessary columns that don’t affect churn prediction
+X = df.drop(columns=['RowNumber', 'CustomerId', 'Surname', 'Exited'])
+y = df['Exited']   # Target variable: 1 → customer left, 0 → stayed
+# Convert categorical columns into numeric (for model input)
+X = pd.get_dummies(X, drop_first=True)
+from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+from sklearn.preprocessing import StandardScaler
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dropout,Dense, Input
+
+model = Sequential([
+    Input(shape=(X_train.shape[1],)),
+    Dense(64, activation='relu'),
+    Dropout(0.3),
+    Dense(32, activation='relu'),
+    Dropout(0.2),
+    Dense(1, activation='sigmoid')
+])
+
+model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+
+model.fit(X_train, y_train, epochs=10, batch_size=32, validation_split=0.2)
+
+# Predictions
+y_pred_prob = model.predict(X_test)
+y_pred = (y_pred_prob > 0.5).astype(int)  # convert probability → 0 or 1
+print("Predicted class labels:\n", y_pred[:10])
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+
+
+# Accuracy and Confusion Matrix
+acc = accuracy_score(y_test, y_pred)
+cm = confusion_matrix(y_test, y_pred)
+
+print("✅ Model Accuracy:", acc)
+print("\nConfusion Matrix:\n", cm)
+print("\nClassification Report:\n", classification_report(y_test, y_pred))
+
+8.	Implement K-Nearest Neighbors algorithm on diabetes.csv dataset. Compute confusion matrix, accuracy, error rate, precision and recall on the given dataset. Dataset link : https://www.kaggle.com/datasets/abdallamahgoub/diabetes (ML)
+import pandas as pd
+df=pd.read_csv("diabetes.csv")
+df.head()
+df.isnull().sum()
+df.info()
+X = df.drop(columns=['Outcome'])   # features
+y = df['Outcome']                  # target (0 = No Diabetes, 1 = Diabetes)
+# 5️ Split the data into train and test sets
+from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+ # Feature Scaling (important for KNN)
+from sklearn.preprocessing import StandardScaler
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+from sklearn.neighbors import KNeighborsClassifier
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train, y_train)
+y_pred = knn.predict(X_test)
+# Print first few predictions
+print("Predicted values (first 10):", y_pred[:10])
+
+# Compare with actual values
+print("Actual values (first 10):", list(y_test[:10]))
+from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score
+conf_matrix = confusion_matrix(y_test, y_pred)
+accuracy = accuracy_score(y_test, y_pred)
+error_rate = 1 - accuracy
+precision = precision_score(y_test, y_pred)
+recall = recall_score(y_test, y_pred)
+
+print("Confusion Matrix:\n", conf_matrix)
+print("\nAccuracy:", round(accuracy, 3))
+print("Error Rate:", round(error_rate, 3))
+print("Precision:", round(precision, 3))
+print("Recall:", round(recall, 3))
+
+
+
+9.	Implement K-Means clustering/ hierarchical clustering on sales_data_sample.csv dataset. Determine the number of clusters using the elbow method. Dataset link : https://www.kaggle.com/datasets/kyanyoga/sample-sales-data. (ML)
+import pandas as pd
+
+
+df = pd.read_csv('sales_data_sample.csv', encoding='latin1')
+
+df.head()
+df.isnull().sum()
+df = df.dropna(axis=1)
+df.isnull().sum()
+X = df[['SALES', 'QUANTITYORDERED', 'PRICEEACH', 'MSRP']]
+X.head()
+from sklearn.preprocessing import StandardScaler
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+# elbow method
+
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+wcss = []
+for k in range(1, 11):
+    kmeans = KMeans(n_clusters=k, random_state=42)
+    kmeans.fit(X_scaled)
+    wcss.append(kmeans.inertia_)
+
+# Plot Elbow Curve
+plt.figure(figsize=(8,5))
+plt.plot(range(1, 11), wcss, marker='o')
+plt.title('Elbow Method for Optimal k')
+plt.xlabel('Number of Clusters (k)')
+plt.ylabel('WCSS')
+plt.show()
+kmeans = KMeans(n_clusters=4, random_state=42)
+kmeans.fit(X_scaled)
+df['Cluster'] = kmeans.labels_
+print(df['Cluster'].value_counts())
+
+# Cluster-wise average values
+cluster_summary = df.groupby('Cluster')[['SALES', 'QUANTITYORDERED', 'PRICEEACH', 'MSRP']].mean()
+print(cluster_summary)
+
+
